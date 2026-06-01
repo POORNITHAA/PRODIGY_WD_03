@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glass-Brutalist Tic-Tac-Toe</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0f0f12;
+            --border-black: #000000;
+            
+            /* High-saturation neon text colors */
+            --neon-x: #ff3366;       
+            --neon-o: #00f0ff;       
+            --neon-win: #39ff14;
+            
+            /* Hard Neo-Brutalist structural shadows */
+            --brutal-shadow: 12px 12px 0px var(--border-black);
+            --brutal-shadow-hover: 16px 16px 0px var(--border-black);
+            --brutal-shadow-active: 4px 4px 0px var(--border-black);
+            
+            /* Glassmorphism properties */
+            --glass-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --glass-blur: blur(16px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(255, 51, 102, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.15) 0%, transparent 40%),
+                linear-gradient(rgba(255, 255, 255, 0.01) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.01) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* --- THE CORE HYBRID PANEL --- */
+        .glass-brutal-card {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 6px solid var(--border-black);
+            box-shadow: var(--brutal-shadow);
+            outline: 1px solid var(--glass-border);
+            outline-offset: -5px;
+            padding: 40px;
+            max-width: 440px;
+            width: 100%;
+            text-align: center;
+            border-radius: 4px;
+        }
+
+        /* --- HEADER --- */
+        header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .brutal-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            line-height: 0.85;
+            letter-spacing: -2px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 4px 4px 0px var(--border-black);
+        }
+
+        .brutal-title span {
+            display: block;
+            width: 100%;
+        }
+
+        /* --- EDITABLE PLAYER SCOREBOARD BOXES --- */
+        .players-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .player-box {
+            background: rgba(0, 0, 0, 0.6);
+            border: 3px solid var(--border-black);
+            padding: 10px;
+            text-align: center;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.5);
+        }
+
+        /* Input styling for customizable names */
+        .player-name-input {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            text-align: center;
+            width: 100%;
+            margin-bottom: 4px;
+            padding: 2px 0;
+            letter-spacing: 1px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .player-name-input:focus {
+            border-bottom: 1px solid #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        /* Highlight states showing active controller focus */
+        .player-box.active-p1 {
+            background: rgba(255, 51, 102, 0.15);
+            border-color: var(--neon-x);
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px var(--border-black);
+        }
+        .player-box.active-p1 .player-name-input { color: #ffffff; border-bottom-color: rgba(255, 51, 102, 0.4); }
+
+        .player-box.active-p2 {
+            background: rgba(0, 240, 255, 0.15);
+            border-color: var(--neon-o);
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px var(--border-black);
+        }
+        .player-box.active-p2 .player-name-input { color: #ffffff; border-bottom-color: rgba(0, 240, 255, 0.4); }
+
+        .player-x { color: var(--neon-x); text-shadow: 0 0 10px rgba(255, 51, 102, 0.3); }
+        .player-o { color: var(--neon-o); text-shadow: 0 0 10px rgba(0, 240, 255, 0.3); }
+
+        /* --- MAIN SYSTEM STATUS BANNER --- */
+        .status-banner {
+            background: var(--border-black);
+            padding: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            border: 2px solid var(--glass-border);
+            box-shadow: 4px 4px 0px rgba(255, 255, 255, 0.1);
+            width: 100%;
+        }
+
+        /* --- BOARD GRID --- */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 4px solid var(--border-black);
+            box-shadow: 6px 6px 0px var(--border-black);
+            outline: 1px solid rgba(255, 255, 255, 0.08);
+            outline-offset: -3px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Syne', sans-serif;
+            font-size: 4rem;
+            font-weight: 800;
+            transition: all 0.12s cubic-bezier(0.165, 0.84, 0.44, 1);
+            user-select: none;
+        }
+
+        .cell:hover:not(.taken) {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translate(-4px, -4px);
+            box-shadow: 10px 10px 0px var(--border-black);
+            outline: 1px solid rgba(255, 255, 255, 0.2);
+            outline-offset: -3px;
+        }
+
+        .cell:active:not(.taken) {
+            transform: translate(4px, 4px);
+            box-shadow: var(--brutal-shadow-active);
+        }
+
+        .cell.taken { cursor: not-allowed; }
+
+        .cell.x-mark {
+            color: var(--neon-x);
+            text-shadow: 0 0 20px rgba(255, 51, 102, 0.6), 4px 4px 0px var(--border-black);
+            animation: glassTokenPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.4);
+        }
+
+        .cell.o-mark {
+            color: var(--neon-o);
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.6), 4px 4px 0px var(--border-black);
+            animation: glassTokenPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.4);
+        }
+
+        @keyframes glassTokenPop {
+            0% { transform: scale(0.4) rotate(-10deg); filter: brightness(2); }
+            100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+        }
+
+        .cell.winning-cell {
+            background: rgba(57, 255, 20, 0.2) !important;
+            color: var(--neon-win) !important;
+            text-shadow: 0 0 25px rgba(57, 255, 20, 0.8), 3px 3px 0px var(--border-black) !important;
+            border-color: var(--border-black) !important;
+            transform: scale(1.04);
+            z-index: 3;
+            animation: glassPulse 0.6s infinite alternate;
+        }
+
+        @keyframes glassPulse {
+            0% { box-shadow: 6px 6px 0px var(--border-black), inset 0 0 10px rgba(57, 255, 20, 0.3); }
+            100% { box-shadow: 8px 8px 0px var(--border-black), inset 0 0 25px rgba(57, 255, 20, 0.6); }
+        }
+
+        /* --- CONTROL RESET ACTUATOR --- */
+        .btn {
+            width: 100%;
+            background: #ffffff;
+            color: var(--border-black);
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 16px;
+            border: 4px solid var(--border-black);
+            box-shadow: var(--brutal-shadow);
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+
+        .btn:hover {
+            transform: translate(-4px, -4px);
+            box-shadow: var(--brutal-shadow-hover);
+            background: var(--neon-o);
+            color: var(--border-black);
+        }
+
+        .btn:active {
+            transform: translate(6px, 6px);
+            box-shadow: var(--brutal-shadow-active);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-brutal-card">
+        <header>
+            <h1 class="brutal-title">
+                <span>TIC</span>
+                <span>TAC</span>
+                <span>TOE</span>
+            </h1>
+
+            <div class="players-container">
+                <div class="player-box active-p1" id="p1-box">
+                    <input type="text" class="player-name-input" id="p1-name" value="Player 1" title="Click to rename Player 1">
+                    <span class="player-x">MARK X</span>
+                </div>
+                <div class="player-box" id="p2-box">
+                    <input type="text" class="player-name-input" id="p2-name" value="Player 2" title="Click to rename Player 2">
+                    <span class="player-o">MARK O</span>
+                </div>
+            </div>
+
+            <div class="status-banner" id="status-box">
+                Turn: <span id="status-text" class="player-x">Player 1</span>
+            </div>
+        </header>
+
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+
+        <button class="btn" id="resetBtn">Purge & Initialize</button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        const board = document.getElementById('board');
+        const cells = document.querySelectorAll('.cell');
+        const statusBox = document.getElementById('status-box');
+        const statusText = document.getElementById('status-text');
+        const resetBtn = document.getElementById('resetBtn');
+        
+        const p1Box = document.getElementById('p1-box');
+        const p2Box = document.getElementById('p2-box');
+        const p1NameInput = document.getElementById('p1-name');
+        const p2NameInput = document.getElementById('p2-name');
+
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let isGameActive = true;
+
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8],
+            [0, 3, 6], [1, 4, 7], [2, 5, 8],
+            [0, 4, 8], [2, 4, 6]
+        ];
+
+        // Fetch values dynamically or provide robust fallback bounds
+        function getPlayerName(player) {
+            if (player === "X") {
+                return p1NameInput.value.trim() !== "" ? p1NameInput.value.trim() : "Player 1";
+            } else {
+                return p2NameInput.value.trim() !== "" ? p2NameInput.value.trim() : "Player 2";
+            }
+        }
+
+        // Live track input changes to automatically update active text states
+        function syncStatusText() {
+            if (!isGameActive) return;
+            statusText.textContent = getPlayerName(currentPlayer);
+        }
+
+        p1NameInput.addEventListener('input', syncStatusText);
+        p2NameInput.addEventListener('input', syncStatusText);
+
+        function triggerPoppers() {
+            const end = Date.now() + (2.5 * 1000);
+
+            confetti({
+                particleCount: 80,
+                spread: 100,
+                origin: { y: 0.6 },
+                colors: ['#ff3366', '#00f0ff', '#39ff14', '#ffffff']
+            });
+
+            (function frame() {
+                confetti({
+                    particleCount: 3,
+                    angle: 55,
+                    spread: 60,
+                    origin: { x: 0, y: 0.8 },
+                    colors: ['#ff3366', '#ffffff']
+                });
+                confetti({
+                    particleCount: 3,
+                    angle: 125,
+                    spread: 60,
+                    origin: { x: 1, y: 0.8 },
+                    colors: ['#00f0ff', '#ffffff']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function handleCellClick(e) {
+            const clickedCell = e.target;
+            const clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'));
+
+            if (gameState[clickedCellIndex] !== "" || !isGameActive) return;
+
+            gameState[clickedCellIndex] = currentPlayer;
+            clickedCell.textContent = currentPlayer;
+            clickedCell.classList.add('taken', currentPlayer === "X" ? 'x-mark' : 'o-mark');
+            
+            checkResult();
+        }
+
+        function changePlayer() {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            
+            statusText.textContent = getPlayerName(currentPlayer);
+            statusText.className = currentPlayer === "X" ? "player-x" : "player-o";
+
+            if (currentPlayer === "X") {
+                p1Box.classList.add('active-p1');
+                p2Box.classList.remove('active-p2');
+            } else {
+                p1Box.classList.remove('active-p1');
+                p2Box.classList.add('active-p2');
+            }
+        }
+
+        function checkResult() {
+            let roundWon = false;
+            let winningCombination = [];
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const [a, b, c] = winningConditions[i];
+                if (gameState[a] === "" || gameState[b] === "" || gameState[c] === "") continue;
+                
+                if (gameState[a] === gameState[b] && gameState[b] === gameState[c]) {
+                    roundWon = true;
+                    winningCombination = [a, b, c];
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusBox.style.borderColor = "var(--neon-win)";
+                const winnerName = getPlayerName(currentPlayer).toUpperCase();
+                statusBox.innerHTML = `🏆 WINNER: ${winnerName}!`;
+                isGameActive = false;
+                
+                winningCombination.forEach(index => {
+                    cells[index].classList.add('winning-cell');
+                });
+
+                triggerPoppers();
+                return;
+            }
+
+            if (!gameState.includes("")) {
+                statusBox.style.borderColor = "#ffffff";
+                statusBox.innerHTML = `🔒 SYSTEM LOCK: DRAW STATE`;
+                isGameActive = false;
+                return;
+            }
+
+            changePlayer();
+        }
+
+        function resetGame() {
+            gameState = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "X";
+            isGameActive = true;
+            
+            statusBox.style.borderColor = "var(--glass-border)";
+            statusBox.innerHTML = `Turn: <span id="status-text" class="player-x">${getPlayerName('X')}</span>`;
+            
+            p1Box.classList.add('active-p1');
+            p2Box.classList.remove('active-p2');
+
+            // Re-grab state references safely
+            setTimeout(() => {
+                const updatedStatusText = document.getElementById('status-text');
+                cells.forEach(cell => {
+                    cell.textContent = "";
+                    cell.className = "cell";
+                });
+            }, 0);
+        }
+
+        board.addEventListener('click', handleCellClick);
+        resetBtn.addEventListener('click', resetGame);
+    </script>
+</body>
+</html>
